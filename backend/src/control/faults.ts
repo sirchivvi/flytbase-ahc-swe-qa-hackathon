@@ -67,7 +67,7 @@ export class FaultController {
 
   shouldDrop(topic: string): boolean {
     const d = this.active(this.drop);
-    if (!d || topic === 'devices') return false;
+    if (!d || topic === 'devices' || topic === 'incidents') return false;
     return Math.random() * 100 < d.pct;
   }
 

@@ -13,10 +13,36 @@ export const TESTIDS = {
   telemetryWind: 'telemetry-wind',
   telemetryHomeDistance: 'telemetry-home-distance',
   telemetryHeading: 'telemetry-heading',
+  telemetryFreshness: 'telemetry-freshness',
+  telemetryEta: 'telemetry-eta',
   statusFlight: 'status-flight',
+  cmdHover: 'cmd-hover',
+  cmdRth: 'cmd-rth',
+  cmdLand: 'cmd-land',
   videoPlayer: 'video-player',
   videoState: 'video-state',
   alertToast: 'alert-toast',
+  incidentPanel: 'incident-panel',
+  incidentCreateToggle: 'incident-create-toggle',
+  incidentPickMap: 'incident-pick-map',
+  incidentForm: 'incident-form',
+  incidentInputTitle: 'incident-input-title',
+  incidentInputSeverity: 'incident-input-severity',
+  incidentInputLat: 'incident-input-lat',
+  incidentInputLon: 'incident-input-lon',
+  incidentInputDesc: 'incident-input-desc',
+  incidentSubmit: 'incident-submit',
+  incidentList: 'incident-list',
+  incidentDetail: 'incident-detail',
+  incidentAutoDispatch: 'incident-auto-dispatch',
+  incidentResolve: 'incident-resolve',
+  incidentCancel: 'incident-cancel',
+  incidentCandidates: 'incident-candidates',
+  incidentFeedback: 'incident-feedback',
+  incidentEtaBadge: 'incident-eta-badge',
 } as const;
 
 export const deviceRowTestId = (id: string) => `device-row-${id}`;
+export const incidentRowTestId = (id: string) => `incident-row-${id}`;
+export const candidateRowTestId = (droneId: string) => `candidate-row-${droneId}`;
+export const candidateDispatchTestId = (droneId: string) => `candidate-dispatch-${droneId}`;

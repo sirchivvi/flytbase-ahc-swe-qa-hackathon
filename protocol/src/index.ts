@@ -1,6 +1,13 @@
 export const ORG_ID = 'flytbase';
 
-export type FlightStatus = 'standby' | 'taking_off' | 'in_flight' | 'landing';
+export type FlightStatus =
+  | 'standby'
+  | 'taking_off'
+  | 'in_flight'
+  | 'en_route'
+  | 'inspecting'
+  | 'returning'
+  | 'landing';
 
 export type DroneAttribute =
   | 'heartbeat'
@@ -75,11 +82,29 @@ export interface BatteryPayload {
   remaining_flight_time: number;
 }
 
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
+}
+
+export interface MissionTarget extends Coordinates {
+  incidentId?: string;
+  altitude?: number;
+}
+
+export interface MissionProgress {
+  incidentId?: string;
+  target: Coordinates;
+  distance_remaining_m: number;
+  eta_seconds: number;
+}
+
 export interface FlightStatusPayload {
   flight_status: FlightStatus;
   mode: 'auto' | 'manual';
   in_air: boolean;
   armed: boolean;
+  mission?: MissionProgress | null;
 }
 
 export interface AlertPayload {
@@ -107,11 +132,14 @@ export interface DockPayload {
   };
 }
 
-export type CommandType = 'takeoff' | 'land';
+export type CommandType = 'takeoff' | 'land' | 'dispatch' | 'rth' | 'hover';
+
+export const COMMAND_TYPES: CommandType[] = ['takeoff', 'land', 'dispatch', 'rth', 'hover'];
 
 export interface Command {
   deviceId: string;
   type: CommandType;
+  target?: MissionTarget;
 }
 
 export interface CommandAck {
@@ -145,6 +173,7 @@ export interface DroneSnapshot {
   height: number;
   heading: number;
   battery: number;
+  mission?: MissionProgress | null;
 }
 
 export interface SimSnapshot {
@@ -155,6 +184,58 @@ export interface SimSnapshot {
 }
 
 export const DEVICES_TOPIC = 'devices';
+export const INCIDENTS_TOPIC = 'incidents';
+
+export type IncidentSeverity = 'low' | 'medium' | 'high' | 'critical';
+export type IncidentStatus = 'open' | 'assigned' | 'en_route' | 'on_scene' | 'resolved' | 'cancelled';
+
+export interface IncidentAuditEntry {
+  timestamp: number;
+  message: string;
+  status: IncidentStatus;
+}
+
+export interface Incident {
+  id: string;
+  title: string;
+  description?: string;
+  severity: IncidentSeverity;
+  status: IncidentStatus;
+  latitude: number;
+  longitude: number;
+  assignedDroneId: string | null;
+  createdAt: number;
+  updatedAt: number;
+  dispatchedAt: number | null;
+  arrivedAt: number | null;
+  resolvedAt: number | null;
+  timeline: IncidentAuditEntry[];
+}
+
+export interface CreateIncidentRequest {
+  title: string;
+  description?: string;
+  severity?: IncidentSeverity;
+  latitude: number;
+  longitude: number;
+}
+
+export interface DispatchCandidate {
+  droneId: string;
+  droneName: string;
+  eligible: boolean;
+  score: number;
+  reasons: string[];
+  distanceMeters: number | null;
+  estimatedEtaSeconds: number | null;
+  requiredBatteryPercent: number | null;
+  batteryPercent: number | null;
+  telemetryAgeMs: number | null;
+}
+
+export interface DispatchRequest {
+  droneId?: string;
+}
 
 export interface AddDroneRequest {
   name?: string;

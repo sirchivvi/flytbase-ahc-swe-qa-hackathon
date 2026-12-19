@@ -1,0 +1,21 @@
+{
+  "name": "@flytbase/ai-qa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "smoke": "tsx src/smoke.ts",
+    "qa": "tsx src/run-qa.ts",
+    "blind-qa": "tsx src/run-blind-qa.ts"
+  },
+  "dependencies": {
+    "playwright": "^1.50.0",
+    "socket.io-client": "^4.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.16.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

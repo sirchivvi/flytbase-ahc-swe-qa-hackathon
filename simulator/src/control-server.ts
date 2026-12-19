@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import type { AddDroneRequest, Command, SimControl } from '@cockpit/protocol';
+import { COMMAND_TYPES, type AddDroneRequest, type Command, type CommandType, type SimControl } from '@cockpit/protocol';
 import type { World } from './world.js';
 
 function send(res: ServerResponse, status: number, body: unknown): void {
@@ -46,10 +46,10 @@ export function createControlServer(world: World): Server {
         }
         case 'POST /command': {
           const body = (await readJson(req)) as Partial<Command>;
-          if (typeof body.deviceId !== 'string' || (body.type !== 'takeoff' && body.type !== 'land')) {
-            return send(res, 400, { error: 'deviceId and type (takeoff|land) are required' });
+          if (typeof body.deviceId !== 'string' || !COMMAND_TYPES.includes(body.type as CommandType)) {
+            return send(res, 400, { error: `deviceId and type (${COMMAND_TYPES.join('|')}) are required` });
           }
-          return send(res, 200, world.command({ deviceId: body.deviceId, type: body.type }));
+          return send(res, 200, world.command({ deviceId: body.deviceId, type: body.type as CommandType, target: body.target }));
         }
         case 'POST /drones': {
           const body = (await readJson(req)) as AddDroneRequest;

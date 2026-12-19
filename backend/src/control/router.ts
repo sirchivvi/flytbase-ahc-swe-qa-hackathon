@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { FAULT_KINDS } from '@cockpit/protocol';
-import type { AddDroneRequest, Command, FaultKind, FaultRequest, SimControl, VideoControl } from '@cockpit/protocol';
+import { COMMAND_TYPES, FAULT_KINDS } from '@cockpit/protocol';
+import type { AddDroneRequest, Command, CommandType, FaultKind, FaultRequest, SimControl, VideoControl } from '@cockpit/protocol';
 import type { FaultController } from './faults.js';
 import type { SimClient } from './sim-client.js';
 import type { VideoController } from './video.js';
@@ -28,8 +28,8 @@ export function controlRouter(sim: SimClient, video: VideoController, faults: Fa
 
   r.post('/command', (req, res) => {
     const body = req.body as Command;
-    if (typeof body?.deviceId !== 'string' || !['takeoff', 'land'].includes(body?.type)) {
-      return res.status(400).json({ error: 'deviceId and type (takeoff|land) are required' });
+    if (typeof body?.deviceId !== 'string' || !COMMAND_TYPES.includes(body?.type as CommandType)) {
+      return res.status(400).json({ error: `deviceId and type (${COMMAND_TYPES.join('|')}) are required` });
     }
     return proxy(res, () => sim.command(body));
   });

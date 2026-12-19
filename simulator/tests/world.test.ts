@@ -78,6 +78,21 @@ describe('World', () => {
     expect(w.snapshot().tick).toBe(0);
     expect(w.snapshot().drones['drone-1']).toMatchObject({ status: 'standby', height: 0, battery: 100 });
   });
+
+  it('routes goal-based dispatch commands through World deterministically', () => {
+    const run = () => {
+      const w = new World(opts);
+      w.start();
+      const target = { latitude: 18.562, longitude: 73.695, incidentId: 'inc-1' };
+      expect(w.command({ deviceId: 'drone-1', type: 'dispatch', target })).toEqual({ ok: true });
+      for (let i = 0; i < 60; i++) w.step();
+      return w.snapshot().drones['drone-1'];
+    };
+    const snap = run();
+    expect(snap).toEqual(run());
+    expect(['en_route', 'inspecting']).toContain(snap.status);
+    expect(snap.mission?.incidentId).toBe('inc-1');
+  });
 });
 
 describe('add and remove drones', () => {

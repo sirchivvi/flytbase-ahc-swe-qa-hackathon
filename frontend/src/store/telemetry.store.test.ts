@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useTelemetryStore } from './telemetry.store';
+import { DELAYED_AFTER_MS, getTelemetryFreshness, STALE_AFTER_MS, useTelemetryStore } from './telemetry.store';
 
 const gp = (lat: number, lon: number) => ({
   position: { latitude: lat, longitude: lon, height: 10, elevation: 600, gps_satellites: 12 },
@@ -57,5 +57,30 @@ describe('telemetry store', () => {
     expect(alerts[0].deviceId).toBe('drone-1');
     useTelemetryStore.getState().dismissAlert(alerts[0].id);
     expect(useTelemetryStore.getState().alerts).toHaveLength(19);
+  });
+
+  it('computes all 5 telemetry freshness states: live, delayed, stale, disconnected, unavailable', () => {
+    const now = 100_000;
+    const s = useTelemetryStore.getState();
+    s.applyPayload('drone-1', 'global_position', gp(18.56, 73.69), now);
+    s.applyPayload('drone-1', 'heartbeat', { connected: true, system_time: now, device_heartbeat_timestamp: now }, now);
+
+    const freshData = useTelemetryStore.getState().data['drone-1'];
+    const freshTime = useTelemetryStore.getState().lastReceivedAt['drone-1'];
+
+    expect(getTelemetryFreshness(freshData, freshTime, 'connected', now + 200).state).toBe('live');
+    expect(getTelemetryFreshness(freshData, freshTime, 'connected', now + DELAYED_AFTER_MS + 100).state).toBe('delayed');
+    expect(getTelemetryFreshness(freshData, freshTime, 'connected', now + STALE_AFTER_MS + 100).state).toBe('stale');
+    expect(getTelemetryFreshness(freshData, freshTime, 'reconnecting', now + 200).state).toBe('disconnected');
+    expect(getTelemetryFreshness(freshData, freshTime, 'disconnected', now + 200).state).toBe('disconnected');
+    expect(getTelemetryFreshness(undefined, undefined, 'connected', now).state).toBe('unavailable');
+    expect(
+      getTelemetryFreshness(
+        { heartbeat: { connected: false, system_time: now, device_heartbeat_timestamp: now } },
+        now,
+        'connected',
+        now,
+      ).state,
+    ).toBe('unavailable');
   });
 });

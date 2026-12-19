@@ -1,13 +1,15 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { DEVICES_TOPIC } from '@cockpit/protocol';
-import type { DeviceInfo } from '@cockpit/protocol';
+import { DEVICES_TOPIC, INCIDENTS_TOPIC } from '@cockpit/protocol';
+import type { DeviceInfo, Incident } from '@cockpit/protocol';
 import { apiFetch } from '../api/client';
 import { config } from '../config';
 import { useDeviceSubscriptions } from '../hooks/useDeviceSubscriptions';
 import { socketClient } from '../socket/socket-client';
+import { useIncidentStore } from '../store/incident.store';
 import { useTelemetryStore } from '../store/telemetry.store';
 import { AlertToasts } from '../components/AlertToasts';
 import { DeviceList } from '../components/DeviceList';
+import { IncidentPanel } from '../components/IncidentPanel';
 import { SocketBadge } from '../components/SocketBadge';
 import { TelemetryPanel } from '../components/TelemetryPanel';
 import { VideoTile } from '../components/VideoTile';
@@ -20,16 +22,25 @@ export function CockpitPage() {
 
   useEffect(() => {
     socketClient.connect(config.apiUrl, config.orgId);
-    const unsubscribe = socketClient.subscribe(DEVICES_TOPIC, (payload) => {
+    const unsubDevices = socketClient.subscribe(DEVICES_TOPIC, (payload) => {
       if (Array.isArray(payload)) setDevices(payload as DeviceInfo[]);
+    });
+    const unsubIncidents = socketClient.subscribe(INCIDENTS_TOPIC, (payload) => {
+      if (Array.isArray(payload)) useIncidentStore.getState().setIncidents(payload as Incident[]);
+    });
+    const unsubStatus = socketClient.onStatus((status) => {
+      if (status === 'connected') void useIncidentStore.getState().syncFromBackend();
     });
     apiFetch<{ devices: DeviceInfo[] }>('/api/devices')
       .then((res) => {
         if (useTelemetryStore.getState().devices.length === 0) setDevices(res.devices);
       })
       .catch(() => undefined);
+    void useIncidentStore.getState().syncFromBackend();
     return () => {
-      unsubscribe();
+      unsubStatus();
+      unsubIncidents();
+      unsubDevices();
       socketClient.disconnect();
     };
   }, [setDevices]);
@@ -57,6 +68,7 @@ export function CockpitPage() {
         </Suspense>
         <VideoTile />
       </main>
+      <IncidentPanel />
       <AlertToasts />
     </div>
   );
